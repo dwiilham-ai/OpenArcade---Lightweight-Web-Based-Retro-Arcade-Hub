@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenArcade — Retro Arcade Hub</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="assets/logo.svg" alt="OpenArcade">
+      <p class="tagline">RETRO ARCADE HUB</p>
+    </header>
+
+    <div id="dashboard"></div>
+
+    <div id="game-screen" hidden>
+      <div class="game-header">
+        <button id="back-btn" class="back-btn">← Back</button>
+        <div class="game-title-wrap">
+          <div id="game-title"></div>
+          <div id="game-controls"></div>
+        </div>
+        <div style="width: 80px;"></div>
+      </div>
+      <canvas id="game-canvas" width="800" height="600"></canvas>
+    </div>
+  </div>
+
+  <div id="game-over" class="game-over-overlay" hidden>
+    <h2 class="game-over-title">GAME OVER</h2>
+    <div id="final-score"></div>
+    <div id="leaderboard"></div>
+    <button id="play-again-btn" class="play-again-btn">Play Again</button>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
