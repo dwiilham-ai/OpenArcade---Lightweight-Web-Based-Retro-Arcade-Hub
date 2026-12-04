@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Node 22+ enables ESM syntax detection by default (v22.7+), which is
+      # what lets `node --check` parse these ES modules without a package.json.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax check all JS modules
+        run: find OpenArcade/js -name "*.js" -exec node --check {} +
+
+      - name: Verify required files exist
+        run: |
+          set -euo pipefail
+          required=(
+            OpenArcade/index.html
+            OpenArcade/style.css
+            OpenArcade/js/engine.js
+            OpenArcade/js/main.js
+            OpenArcade/js/games/pong.js
+            OpenArcade/js/games/snake.js
+            OpenArcade/js/games/tetris.js
+            OpenArcade/js/games/breakout.js
+            OpenArcade/js/games/_template.js
+            OpenArcade/assets/icon.svg
+            OpenArcade/assets/logo.svg
+            docs/PLUGIN.md
+            CONTRIBUTING.md
+          )
+          missing=0
+          for file in "${required[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "::error file=$file::Required file is missing"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All required files present."
+
+      - name: Reject external URLs in runtime assets
+        run: |
+          set -euo pipefail
+          if grep -nHE 'https?://' OpenArcade/index.html OpenArcade/style.css OpenArcade/js/*.js; then
+            echo "::error::External http(s) URLs found in runtime assets"
+            exit 1
+          fi
+          echo "No external URLs in runtime assets."
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload OpenArcade as Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: OpenArcade
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
